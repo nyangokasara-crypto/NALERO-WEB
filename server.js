@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const kazi = require("./api/kazi");
 const ombi = require("./api/ombi");
+const { filePath, readJson } = require("./lib/store");
 
 const root = __dirname;
 const routes = {
@@ -88,11 +89,21 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(405, { Allow: "GET, HEAD" });
     return res.end();
   }
-  const pathname = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
-  const target = path.resolve(root, `.${pathname}`);
-  if (!target.startsWith(`${root}${path.sep}`)) {
-    res.writeHead(403);
-    return res.end();
+  // Ni ukurasa, orodha ya kazi na picha tu vinavyoonekana na umma.
+  let target;
+  if (url.pathname === "/" || url.pathname === "/index.html") {
+    target = path.join(root, "index.html");
+  } else if (url.pathname === "/data/kazi.json") {
+    let list = [];
+    try { list = readJson("kazi.json"); } catch (error) { console.error(error.message); }
+    res.writeHead(200, { "Content-Type": types[".json"], "Cache-Control": "no-store" });
+    return res.end(req.method === "HEAD" ? undefined : JSON.stringify(list));
+  } else if (/^\/images\/\d+\.jpg$/.test(url.pathname)) {
+    try { target = filePath(url.pathname.slice(1)); } catch (error) { console.error(error.message); }
+  }
+  if (!target) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    return res.end("Haijapatikana");
   }
   fs.stat(target, (error, stats) => {
     if (error || !stats.isFile()) {
