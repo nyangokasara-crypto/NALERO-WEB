@@ -16,7 +16,7 @@ async function gh(path, method = "GET", body) {
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Hairuhusiwi" });
   if (!GITHUB_TOKEN || !GITHUB_REPO)
-    return res.status(500).json({ error: "Weka GITHUB_TOKEN na GITHUB_REPO kwenye Vercel" });
+    return res.status(500).json({ error: "Weka GITHUB_TOKEN na GITHUB_REPO kwenye mazingira ya seva" });
   const body = req.body || {};
   const { kitendo, kichwa, maelezo, picha, id } = body;
   let admin;
