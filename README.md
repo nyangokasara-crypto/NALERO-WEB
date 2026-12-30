@@ -9,6 +9,14 @@
 
 Kwenye kompyuta, `npm start` huhifadhi data ndani ya `.data/`.
 
+## Msaidizi wa AI
+
+- Weka `ANTHROPIC_API_KEY` kwenye Railway Variables. `AI_MODEL` ni ya hiari.
+- Wateja wanaweza kuuliza kuhusu huduma na kufuatilia ombi kwa Request ID na namba ya simu.
+- Admin aliyeingia anaweza kuuliza kuhusu maombi, miradi na shughuli. Msaidizi hasomi maneno ya siri wala kubadili taarifa.
+- Taarifa anazouliza mtumiaji (pamoja na za wateja kwa admin) hutumwa kwa Anthropic ili kupata jibu.
+- Kikomo: maswali 20 kwa mgeni kila dakika 10, na 500 kwa siku.
+
 ## Service requests and completed projects
 
 - Customer requests persist in `maombi.json` and individual files under `maombi/`. New requests receive a random Request ID and start in `Pending Approval`.
