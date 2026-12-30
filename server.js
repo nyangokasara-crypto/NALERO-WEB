@@ -3,12 +3,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const kazi = require("./api/kazi");
 const ombi = require("./api/ombi");
+const requests = require("./api/requests");
+const projects = require("./api/projects");
 const { filePath, readJson } = require("./lib/store");
 
 const root = __dirname;
 const routes = {
   "/api/kazi": kazi,
-  "/api/ombi": ombi
+  "/api/ombi": ombi,
+  "/api/requests": requests,
+  "/api/projects": projects
 };
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -18,6 +22,7 @@ const types = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".svg": "image/svg+xml"
 };
 const maxBodyBytes = 10 * 1024 * 1024;
@@ -25,15 +30,21 @@ const maxBodyBytes = 10 * 1024 * 1024;
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let size = 0;
+    let tooLarge = false;
     req.setEncoding("utf8");
     req.on("data", chunk => {
-      body += chunk;
-      if (Buffer.byteLength(body) > maxBodyBytes) {
-        reject(Object.assign(new Error("Ombi ni kubwa sana"), { status: 413 }));
-        req.destroy();
+      if (tooLarge) return;
+      size += Buffer.byteLength(chunk);
+      if (size > maxBodyBytes) {
+        tooLarge = true;
+        body = "";
+        return;
       }
+      body += chunk;
     });
     req.on("end", () => {
+      if (tooLarge) return reject(Object.assign(new Error("Ombi ni kubwa sana"), { status: 413 }));
       if (!body) return resolve({});
       try {
         resolve(JSON.parse(body));
@@ -68,7 +79,10 @@ const server = http.createServer(async (req, res) => {
         return this;
       },
       json(value) {
-        if (!res.headersSent) res.setHeader("Content-Type", "application/json; charset=utf-8");
+        if (!res.headersSent) {
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+        }
         res.end(JSON.stringify(value));
         return this;
       }
@@ -89,17 +103,31 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(405, { Allow: "GET, HEAD" });
     return res.end();
   }
-  // Ni ukurasa, orodha ya kazi na picha tu vinavyoonekana na umma.
   let target;
   if (url.pathname === "/" || url.pathname === "/index.html") {
     target = path.join(root, "index.html");
+  } else if (url.pathname === "/site.js") {
+    target = path.join(root, "site.js");
   } else if (url.pathname === "/data/kazi.json") {
-    let list = [];
-    try { list = readJson("kazi.json"); } catch (error) { console.error(error.message); }
-    res.writeHead(200, { "Content-Type": types[".json"], "Cache-Control": "no-store" });
-    return res.end(req.method === "HEAD" ? undefined : JSON.stringify(list));
+    try {
+      const list = readJson("kazi.json");
+      res.writeHead(200, {
+        "Content-Type": types[".json"],
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
+      });
+      return res.end(req.method === "HEAD" ? undefined : JSON.stringify(list));
+    } catch (error) {
+      console.error(error);
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ error: "Hifadhi ya data haipatikani" }));
+    }
   } else if (/^\/images\/\d+\.jpg$/.test(url.pathname)) {
-    try { target = filePath(url.pathname.slice(1)); } catch (error) { console.error(error.message); }
+    try {
+      target = filePath(url.pathname.slice(1));
+    } catch (error) {
+      console.error(error);
+    }
   }
   if (!target) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
@@ -112,7 +140,10 @@ const server = http.createServer(async (req, res) => {
     }
     res.writeHead(200, {
       "Content-Type": types[path.extname(target).toLowerCase()] || "application/octet-stream",
-      "Content-Length": stats.size
+      "Content-Length": stats.size,
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "strict-origin-when-cross-origin"
     });
     if (req.method === "HEAD") return res.end();
     fs.createReadStream(target).pipe(res);

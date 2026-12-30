@@ -2,10 +2,31 @@
 
 ## Deploy kwenye Railway
 
-1. Railway dashboard → **New Project** → **Deploy from GitHub repo** → chagua `nyangokasara-crypto/NALERO-WEB`.
-2. Kwenye service, ongeza **Volume** (mount path `/data`). Maombi, picha na wasimamizi huhifadhiwa humo.
-3. Fungua **Variables** na uweke `ADMIN_PASSWORD` (nenosiri la General Admin).
+1. Unganisha Railway service na GitHub repo `nyangokasara-crypto/NALERO-WEB`.
+2. Ongeza Railway Volume kwenye service na weka mount path `/data`.
+3. Weka `ADMIN_PASSWORD` kwenye Railway Variables. General Admin ni `nyangokasara@gmail.com`; `ADMIN_EMAIL` inaweza kubadilishwa ukihitaji.
+4. Deploy service. App hutumia Railway Volume kuhifadhi taarifa; haitumii GitHub token.
 
-General Admin ni `nyangokasara@gmail.com` (badilisha kwa `ADMIN_EMAIL` ukihitaji). Wasimamizi wengine wanaongezwa ndani ya paneli ya admin.
+Kwenye kompyuta, `npm start` huhifadhi data ndani ya `.data/`.
 
-Kwenye kompyuta yako, `npm start` huhifadhi taarifa kwenye folda `.data/`.
+## Service requests and completed projects
+
+- Customer requests persist in `maombi.json` and individual files under `maombi/`. New requests receive a random Request ID and start in `Pending Approval`.
+- Admins can approve, reject or update requests, assign staff, provide customer feedback, mark jobs complete, and delete requests.
+- Customers can track a request only with its Request ID and matching phone number.
+- Completed projects persist in `projects.json`; only published projects appear in the public gallery.
+- Optional before/after photos are restricted to JPG, PNG or WebP and limited in size.
+- Admin actions are recorded in `activity.json`.
+- Existing job gallery images and entries remain on the same Volume.
+- Public and admin screens support Kiswahili and English from the language toggle.
+
+## Maombi na miradi iliyokamilika
+
+- Maombi mapya yanahifadhiwa kwenye `maombi.json` na folda ya `maombi/`, kila moja likiwa na Request ID ya kipekee na hali ya awali `Pending Approval`.
+- Admin anaweza kuidhinisha, kukataa au kubadili hali, kumkabidhi mfanyakazi, kuongeza maoni, kukamilisha au kufuta ombi.
+- Mteja hufuatilia ombi lake kwa Request ID na namba ileile ya simu.
+- Miradi hukaa kwenye `projects.json`; miradi iliyochapishwa pekee ndiyo huonekana kwenye gallery ya umma.
+- Picha za kabla/baada zinakubaliwa kama JPG, PNG au WebP na ukubwa wake umedhibitiwa.
+- Shughuli za admin huandikwa kwenye `activity.json`.
+- Kazi na picha zilizokuwepo zinaendelea kutumia Railway Volume hiyo hiyo.
+- Tumia kitufe cha lugha juu ya ukurasa kubadili Kiswahili na Kiingereza.
