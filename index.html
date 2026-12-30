@@ -227,7 +227,7 @@ $("ongeza").onsubmit = async e => {
   try { picha = await punguza($("picha").files[0]); }
   catch { return $("ujumbe").textContent = "Picha hii haisomeki. Tumia JPG au PNG."; }
   const ok = await fanya({ kitendo: "ongeza", kichwa: $("kichwa").value, maelezo: $("maelezo").value, picha },
-    "Imewekwa. Itaonekana kwa wateja baada ya dakika 1–2.");
+    "Imewekwa. Inaonekana kwa wateja sasa.");
   if (ok) e.target.reset();
 };
 $("toka").onclick = () => { siri = email = role = ""; orodhesha([]); $("maombi").textContent = ""; $("orodhaWasimamizi").textContent = ""; onyesha(false); $("ujumbe").textContent = ""; };
