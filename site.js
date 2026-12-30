@@ -26,6 +26,7 @@
   let publicProjectItems = [];
   let adminRequestItems = [];
   let editingProject = null;
+  let requestNotice = "";
 
   const tr = (sw, en) => language === "sw" ? sw : en;
   const displayStatus = status => (statusText[status] || [status, status])[language === "sw" ? 0 : 1];
@@ -34,6 +35,13 @@
     Limethibitishwa: "Approved"
   }[status] || (requestStatuses.includes(status) ? status : "Pending Approval"));
   const adminCredentials = () => ({ email, siri });
+  const formatDay = value => {
+    const date = new Date(`${value}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(
+      language === "sw" ? "sw-TZ" : "en-GB",
+      { weekday: "long", day: "numeric", month: "long", year: "numeric" }
+    );
+  };
 
   async function post(url, body) {
     const response = await fetch(url, {
@@ -146,9 +154,14 @@
       card.className = "box admin-card";
       card.append(
         el("h3", `${tr("Ombi", "Request")} ${request.id}`),
-        el("p", `${tr("Jina", "Name")}: ${request.jina}\n${tr("Huduma", "Service")}: ${request.huduma}\n${tr("Tarehe ya ombi", "Request date")}: ${request.requestDate || request.tarehe}\n${tr("Tarehe ya huduma", "Service date")}: ${request.tarehe}`),
+        el("p", `${tr("Jina", "Name")}: ${request.jina}\n${tr("Huduma", "Service")}: ${request.huduma}\n${tr("Tarehe ya ombi", "Request date")}: ${request.requestDate || request.tarehe}\n${tr("Siku uliyoomba", "Requested day")}: ${formatDay(request.tarehe)}`),
         el("p", `${tr("Hali", "Status")}: ${displayStatus(request.hali)}`)
       );
+      if (request.sikuUsafi) {
+        const day = el("p", `${tr("Siku ya usafi", "Cleaning day")}: ${formatDay(request.sikuUsafi)}`);
+        day.className = "cleaning-day";
+        card.append(day);
+      }
       if (request.adminFeedback) card.append(el("p", `${tr("Maoni ya admin", "Admin feedback")}: ${request.adminFeedback}`));
       if (request.completionInfo) card.append(el("p", `${tr("Taarifa za kukamilika", "Completion details")}: ${request.completionInfo}`));
       resultBox.append(card);
@@ -214,8 +227,16 @@
     const box = $("maombi");
     if (!box) return;
     box.textContent = "";
-    box.append(el("h3", tr(`Maombi ya huduma (${adminRequestItems.length})`, `Service requests (${adminRequestItems.length})`)));
-    adminRequestItems.forEach(request => {
+    const isPending = request => normalizeStatus(request.hali) === "Pending Approval";
+    const pending = adminRequestItems.filter(isPending).length;
+    box.append(el("h3", tr(`Maombi ya huduma (${adminRequestItems.length}) · ${pending} yanasubiri idhini`, `Service requests (${adminRequestItems.length}) · ${pending} awaiting approval`)));
+    if (requestNotice) {
+      const notice = el("p", requestNotice);
+      notice.setAttribute("role", "status");
+      box.append(notice);
+      requestNotice = "";
+    }
+    [...adminRequestItems].sort((a, b) => isPending(b) - isPending(a)).forEach(request => {
       const card = el("article");
       card.className = "box admin-card";
       card.append(
@@ -237,38 +258,51 @@
         placeholder: tr("Taarifa za kukamilika (kwa kazi iliyokamilika)", "Completion details (for completed jobs)"),
         maxLength: 1200
       });
+      const day = makeField("input", request.sikuUsafi || request.tarehe, { type: "date" });
+      const dayLabel = el("label", tr("Siku ya kufanya usafi", "Cleaning day"));
+      dayLabel.append(day);
       const phone = String(request.simu || "").replace(/\D/g, "").replace(/^0/, "255");
       const call = el("a", tr("Mpigie mteja", "Call customer"));
       call.href = `tel:+${phone}`;
       call.className = "cta";
       const whatsapp = el("a", tr("Wasiliana kwa WhatsApp", "Contact on WhatsApp"));
       whatsapp.href = `https://wa.me/${phone}?text=${encodeURIComponent(
-        tr(`Habari ${request.jina}, tumepokea ombi lako la ${request.huduma}.`, `Hello ${request.jina}, we received your ${request.huduma} request.`)
+        request.sikuUsafi && ["Approved", "In Progress"].includes(normalizeStatus(request.hali))
+          ? tr(`Habari ${request.jina}, ombi lako la ${request.huduma} limeidhinishwa. Siku ya usafi: ${formatDay(request.sikuUsafi)}. Request ID: ${request.id}`, `Hello ${request.jina}, your ${request.huduma} request is approved. Cleaning day: ${formatDay(request.sikuUsafi)}. Request ID: ${request.id}`)
+          : tr(`Habari ${request.jina}, tumepokea ombi lako la ${request.huduma}.`, `Hello ${request.jina}, we received your ${request.huduma} request.`)
       )}`;
       whatsapp.className = "cta";
       const save = el("button", tr("Hifadhi mabadiliko", "Save changes"));
       save.type = "button";
-      save.addEventListener("click", async () => {
-        save.disabled = true;
+      const problem = el("p");
+      problem.setAttribute("role", "alert");
+      const submitUpdate = async (button, hali) => {
+        button.disabled = true;
+        problem.textContent = "";
         try {
           await post("/api/requests", {
             ...adminCredentials(),
             kitendo: "sasisha",
             id: request.id,
-            hali: status.value,
+            hali,
+            sikuUsafi: day.value,
             msimamizi: staff.value,
             maoni: feedback.value,
             maelezoKukamilika: completion.value
           });
-          $("ujumbe").textContent = tr("Ombi limesasishwa.", "Request updated.");
+          requestNotice = tr(`Ombi la ${request.jina} limesasishwa.`, `${request.jina}'s request was updated.`);
           await loadAdminRequests();
           await loadActivity();
         } catch (error) {
-          $("ujumbe").textContent = error.message;
+          problem.textContent = error.message;
         } finally {
-          save.disabled = false;
+          button.disabled = false;
         }
-      });
+      };
+      save.addEventListener("click", () => submitUpdate(save, status.value));
+      const approve = el("button", tr("Idhinisha ombi", "Approve request"));
+      approve.type = "button";
+      approve.addEventListener("click", () => submitUpdate(approve, "Approved"));
       const remove = el("button", tr("Futa ombi", "Delete request"));
       remove.type = "button";
       remove.className = "danger";
@@ -282,7 +316,7 @@
           $("ujumbe").textContent = error.message;
         }
       });
-      card.append(call, whatsapp, status, staff, feedback, completion, save, remove);
+      card.append(call, whatsapp, dayLabel, ...(isPending(request) ? [approve] : []), status, staff, feedback, completion, save, remove, problem);
       box.append(card);
     });
   }

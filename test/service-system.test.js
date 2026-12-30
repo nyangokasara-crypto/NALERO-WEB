@@ -85,15 +85,30 @@ test("admin approval, status updates, customer feedback, and activity logging pe
   });
   assert.equal(unauthorized.statusCode, 401);
 
+  const withoutDay = await invoke(requestsApi, {
+    ...admin,
+    kitendo: "sasisha",
+    id: submitted.body.id,
+    hali: "Approved"
+  });
+  assert.equal(withoutDay.statusCode, 400);
+
   const approved = await invoke(requestsApi, {
     ...admin,
     kitendo: "sasisha",
     id: submitted.body.id,
     hali: "Approved",
+    sikuUsafi: "2027-01-05",
     maoni: "Tumepokea ombi lako.",
     msimamizi: "Asha"
   });
   assert.equal(approved.statusCode, 200);
+  const afterApproval = await invoke(requestsApi, {
+    kitendo: "fuatilia",
+    id: submitted.body.id,
+    simu: requestInput.simu
+  });
+  assert.equal(afterApproval.body.sikuUsafi, "2027-01-05");
 
   const completed = await invoke(requestsApi, {
     ...admin,
@@ -145,6 +160,7 @@ test("existing maombi.json records remain trackable and editable", async () => {
     kitendo: "sasisha",
     id: legacy.id,
     hali: "Approved",
+    sikuUsafi: "2027-01-05",
     maoni: "Approved",
     msimamizi: "Asha"
   });
