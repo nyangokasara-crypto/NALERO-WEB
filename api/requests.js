@@ -195,3 +195,6 @@ module.exports = async (req, res) => {
     });
   }
 };
+
+// Zinatumiwa pia na msaidizi wa AI.
+Object.assign(module.exports, { track, listRequests, normalizedStatus });

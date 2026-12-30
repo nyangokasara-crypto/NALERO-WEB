@@ -5,6 +5,7 @@ const kazi = require("./api/kazi");
 const ombi = require("./api/ombi");
 const requests = require("./api/requests");
 const projects = require("./api/projects");
+const msaidizi = require("./api/msaidizi");
 const { filePath, readJson } = require("./lib/store");
 
 const root = __dirname;
@@ -12,7 +13,8 @@ const routes = {
   "/api/kazi": kazi,
   "/api/ombi": ombi,
   "/api/requests": requests,
-  "/api/projects": projects
+  "/api/projects": projects,
+  "/api/msaidizi": msaidizi
 };
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -108,6 +110,8 @@ const server = http.createServer(async (req, res) => {
     target = path.join(root, "index.html");
   } else if (url.pathname === "/site.js") {
     target = path.join(root, "site.js");
+  } else if (url.pathname === "/msaidizi.js") {
+    target = path.join(root, "msaidizi.js");
   } else if (url.pathname === "/data/kazi.json") {
     try {
       const list = readJson("kazi.json");
