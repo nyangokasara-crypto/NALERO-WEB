@@ -99,6 +99,9 @@ async function track(body) {
     requestDate: request.requestDate || request.createdAt?.slice(0, 10) || request.tarehe,
     hali: normalizedStatus(request.hali),
     adminFeedback: request.adminFeedback || "",
+    sikuUsafi: ["Approved", "In Progress", "Completed"].includes(normalizedStatus(request.hali))
+      ? request.sikuUsafi || ""
+      : "",
     completionInfo: request.hali === "Completed" ? request.completionInfo || "" : ""
   };
 }
@@ -111,7 +114,14 @@ async function update(body, admin) {
   const status = clean(body.hali, 40);
   if (!STATUSES.includes(status)) return { status: 400, error: "Hali ya ombi haikubaliki" };
 
+  // Ombi lililoidhinishwa lazima liwe na siku ya usafi ili mteja aione.
+  const cleaningDate = clean(body.sikuUsafi ?? request.sikuUsafi, 10);
+  if (["Approved", "In Progress"].includes(status) && !validDate(cleaningDate)) {
+    return { status: 400, error: "Chagua siku ya kufanya usafi kabla ya kuidhinisha" };
+  }
+
   request.hali = status;
+  request.sikuUsafi = validDate(cleaningDate) ? cleaningDate : "";
   request.adminFeedback = clean(body.maoni, 1000);
   request.assignedStaff = clean(body.msimamizi, 120);
   request.completionInfo = status === "Completed" ? clean(body.maelezoKukamilika, 1200) : "";
@@ -123,6 +133,7 @@ async function update(body, admin) {
   }
   await logAdminAction(admin, "update_request", request.id || body.id, {
     status,
+    sikuUsafi: request.sikuUsafi,
     assignedStaff: request.assignedStaff
   });
   return { ok: true, request };

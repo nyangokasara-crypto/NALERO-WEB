@@ -24,6 +24,7 @@ Kwenye kompyuta, `npm start` huhifadhi data ndani ya `.data/`.
 
 - Maombi mapya yanahifadhiwa kwenye `maombi.json` na folda ya `maombi/`, kila moja likiwa na Request ID ya kipekee na hali ya awali `Pending Approval`.
 - Admin anaweza kuidhinisha, kukataa au kubadili hali, kumkabidhi mfanyakazi, kuongeza maoni, kukamilisha au kufuta ombi.
+- Ili kuidhinisha ombi, admin lazima achague siku ya usafi; mteja anaiona anapofuatilia ombi lake.
 - Mteja hufuatilia ombi lake kwa Request ID na namba ileile ya simu.
 - Miradi hukaa kwenye `projects.json`; miradi iliyochapishwa pekee ndiyo huonekana kwenye gallery ya umma.
 - Picha za kabla/baada zinakubaliwa kama JPG, PNG au WebP na ukubwa wake umedhibitiwa.
